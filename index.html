@@ -179,6 +179,9 @@
     <label for="nombre"><i class="fa-solid fa-user"></i> Nombre de quien solicita:</label>
     <input type="text" id="nombre" name="nombre" placeholder="Ej. Juan Pérez" required>
 
+    <label for="correo"><i class="fa-solid fa-envelope"></i> Correo electrónico:</label>
+    <input type="email" id="correo" name="correo" placeholder="Ej. juan.perez@imp.edu.mx" required>
+
     <div id="bloqueColaborador" class="oculto">
         <label for="area"><i class="fa-solid fa-building"></i> Área o Departamento:</label>
         <input type="text" id="area" name="area" placeholder="Ej. Recursos Humanos">
@@ -232,6 +235,7 @@
     const campoUbicacion    = document.getElementById('ubicacion');
     const campoSalon        = document.getElementById('salon');
     const campoPlantel      = document.getElementById('plantel');
+    const campoCorreo       = document.getElementById('correo');
     const btnEnviar         = document.getElementById('btnEnviar');
     const btnTexto          = document.getElementById('btnTexto');
     const btnIcono          = document.getElementById('btnIcono');
@@ -273,44 +277,53 @@
         estadoDiv.innerHTML = html;
     }
 
-    // Envío al Apps Script (que guarda en la hoja y avisa por Telegram)
+    // Envío al Apps Script (que guarda en la hoja, avisa por Telegram y envía acuse por correo)
     formSoporte.addEventListener('submit', async function (e) {
-    e.preventDefault();
+        e.preventDefault();
 
-    btnTexto.textContent = "Enviando...";
-    btnIcono.style.display = "none";
-    spinner.style.display = "block";
-    btnEnviar.disabled = true;
-    estadoDiv.style.display = "none";
+        estadoDiv.style.display = "none";
 
-    try {
-        const datos = new URLSearchParams(new FormData(formSoporte));
-
-        const respuesta = await fetch(formSoporte.action, {
-            method: "POST",
-            body: datos
-        });
-        const resultado = await respuesta.json();
-
-        if (resultado.status === "success") {
-            mostrarEstado(true,
-                '<i class="fa-solid fa-circle-check"></i> ¡Solicitud enviada con éxito!' +
-                '<br>Tu número de reporte es <strong>#' + resultado.id + '</strong>'
-            );
-            formSoporte.reset();
-            bloqueColaborador.classList.add('oculto');
-            bloqueAlumno.classList.add('oculto');
-        } else {
-            console.error(resultado);
-            mostrarEstado(false, '<i class="fa-solid fa-circle-exclamation"></i> No se pudo registrar la solicitud. Intenta de nuevo.');
+        // Validación extra del correo
+        if (!campoCorreo.value || !campoCorreo.checkValidity()) {
+            mostrarEstado(false, '<i class="fa-solid fa-circle-exclamation"></i> Ingresa un correo electrónico válido.');
+            campoCorreo.focus();
+            return;
         }
-    } catch (err) {
-        console.error(err);
-        mostrarEstado(false, '<i class="fa-solid fa-circle-exclamation"></i> No se pudo confirmar el envío. Revisa tu conexión e intenta de nuevo.');
-    } finally {
-        restaurarBoton();
-    }
-});
+
+        btnTexto.textContent = "Enviando...";
+        btnIcono.style.display = "none";
+        spinner.style.display = "block";
+        btnEnviar.disabled = true;
+
+        try {
+            const datos = new URLSearchParams(new FormData(formSoporte));
+
+            const respuesta = await fetch(formSoporte.action, {
+                method: "POST",
+                body: datos
+            });
+            const resultado = await respuesta.json();
+
+            if (resultado.status === "success") {
+                mostrarEstado(true,
+                    '<i class="fa-solid fa-circle-check"></i> ¡Solicitud enviada con éxito!' +
+                    '<br>Tu número de reporte es <strong>#' + resultado.id + '</strong>' +
+                    '<br><small>Te enviamos un acuse a <strong>' + campoCorreo.value + '</strong></small>'
+                );
+                formSoporte.reset();
+                bloqueColaborador.classList.add('oculto');
+                bloqueAlumno.classList.add('oculto');
+            } else {
+                console.error(resultado);
+                mostrarEstado(false, '<i class="fa-solid fa-circle-exclamation"></i> No se pudo registrar la solicitud. Intenta de nuevo.');
+            }
+        } catch (err) {
+            console.error(err);
+            mostrarEstado(false, '<i class="fa-solid fa-circle-exclamation"></i> No se pudo confirmar el envío. Revisa tu conexión e intenta de nuevo.');
+        } finally {
+            restaurarBoton();
+        }
+    });
 </script>
 
 </body>
